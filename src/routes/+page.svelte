@@ -8,6 +8,7 @@
 
 	let { data }: PageProps = $props();
 	let confirmDialog = $state<HTMLDialogElement>();
+	let cardStack = $state<HTMLDivElement>();
 	let selectedCouponId = $state<string | null>(null);
 	let remainingUses = $state<Record<string, number>>({});
 	let visibleCoupons = $derived(data.coupons.filter((coupon) => usesFor(coupon.id) > 0));
@@ -45,6 +46,12 @@
 
 	function selectCoupon(coupon: Coupon) {
 		selectedCouponId = coupon.id;
+
+		// Below this width the card sits under the list (see the media query), often off screen.
+		if (window.matchMedia('(max-width: 700px)').matches) {
+			const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			cardStack?.scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth', block: 'start' });
+		}
 	}
 
 	function redeemCoupon() {
@@ -130,7 +137,7 @@
 
 			<!-- Every card shares one grid cell, so the area is always as tall as the tallest
 			     card and the list does not move when the selection changes. -->
-			<div class="card-stack" aria-live="polite">
+			<div class="card-stack" aria-live="polite" bind:this={cardStack}>
 				{#each visibleCoupons as coupon (coupon.id)}
 					<article class={['coupon-card', { concealed: coupon.id !== selectedCoupon.id }]}>
 						<div class="ticket-cutout top" aria-hidden="true"></div>
@@ -207,7 +214,8 @@
 
 	main {
 		position: relative;
-		overflow: hidden;
+		/* not hidden: scrollIntoView can scroll a hidden box, and the visitor cannot scroll it back */
+		overflow: clip;
 		min-height: 100vh;
 		padding: clamp(2.5rem, 7vw, 6rem) clamp(1.25rem, 6vw, 7rem);
 		background:
@@ -240,7 +248,7 @@
 	}
 
 	.forest {
-		position: absolute;
+		position: fixed;
 		z-index: 0;
 		inset: 0;
 		pointer-events: none;
@@ -438,7 +446,7 @@
 		display: grid;
 		grid-template-columns: minmax(15rem, 0.9fr) minmax(18rem, 1.05fr);
 		gap: clamp(2rem, 6vw, 6rem);
-		align-items: center;
+		align-items: start;
 		margin-top: clamp(3rem, 8vw, 5.5rem);
 	}
 
@@ -456,7 +464,7 @@
 		padding: 1.05rem 0.9rem;
 		border: 1px solid transparent;
 		border-radius: 0.75rem;
-		background: transparent;
+		background: rgb(250 247 240 / 0.85);
 		color: #405047;
 		font: inherit;
 		font-weight: 600;
@@ -471,7 +479,7 @@
 	.coupon-list button:hover,
 	.coupon-list button.active {
 		border-color: #dfcfc4;
-		background: rgb(255 255 255 / 0.6);
+		background: #fffdf9;
 		transform: translateX(0.3rem);
 	}
 
@@ -510,6 +518,7 @@
 		width: 100%;
 		max-width: 29rem;
 		justify-self: end;
+		scroll-margin-top: 1rem;
 	}
 
 	.coupon-card {
@@ -518,7 +527,6 @@
 		display: flex;
 		min-height: 21rem;
 		flex-direction: column;
-		justify-content: center;
 		padding: clamp(1.5rem, 3vw, 2.5rem);
 		border: 1px solid #d9b7a8;
 		border-radius: 1.3rem;
@@ -574,6 +582,10 @@
 		bottom: 2.4rem;
 	}
 
+	.coupon-card .card-kicker {
+		color: #fffaf2;
+	}
+
 	.card-heading {
 		display: flex;
 		align-items: center;
@@ -609,7 +621,7 @@
 
 	.card-description {
 		max-width: 27rem;
-		margin: 1.3rem 0 0;
+		margin: 1.3rem 0 2rem;
 		font-size: 1rem;
 		line-height: 1.6;
 	}
@@ -618,7 +630,7 @@
 		display: flex;
 		justify-content: space-between;
 		gap: 1rem;
-		margin-top: 2rem;
+		margin-top: auto;
 		padding-top: 1rem;
 		border-top: 1px solid rgb(255 250 242 / 0.35);
 		font-family: 'Playfair Display Variable', Georgia, serif;
@@ -653,7 +665,7 @@
 		padding: 3rem;
 		border: 1px dashed #cdb8ac;
 		border-radius: 1rem;
-		background: rgb(255 255 255 / 0.45);
+		background: rgb(250 247 240 / 0.9);
 		text-align: center;
 	}
 
@@ -749,10 +761,6 @@
 		.coupon-area {
 			grid-template-columns: 1fr;
 			gap: 2rem;
-		}
-
-		.coupon-list {
-			order: 2;
 		}
 
 		.card-stack {
