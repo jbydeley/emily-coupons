@@ -12,7 +12,7 @@ _Choose a little something whenever you deserve it most._
 
 ## 🎁 The gift
 
-A little book of coupons for Mom, wrapped up as a website. Pick a coupon, press **Redeem this coupon**, and Emily takes care of the rest. Every coupon can be used three times.
+A little book of coupons for Mom, wrapped up as a website. Pick a coupon, press **Redeem this coupon**, and show it to Emily. Every coupon can be used three times.
 
 The number of uses left is remembered by the browser, so it's best to redeem from the same device each time.
 

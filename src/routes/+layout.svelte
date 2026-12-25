@@ -1,4 +1,7 @@
 <script lang="ts">
+	import '@fontsource-variable/dm-sans';
+	import '@fontsource-variable/playfair-display';
+	import '@fontsource-variable/playfair-display/wght-italic.css';
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';

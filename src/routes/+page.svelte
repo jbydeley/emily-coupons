@@ -7,6 +7,7 @@
 	const storageKey = 'christmas-coupon-uses';
 
 	let { data }: PageProps = $props();
+	let confirmDialog = $state<HTMLDialogElement>();
 	let selectedCouponId = $state<string | null>(null);
 	let remainingUses = $state<Record<string, number>>({});
 	let visibleCoupons = $derived(data.coupons.filter((coupon) => usesFor(coupon.id) > 0));
@@ -47,6 +48,7 @@
 	}
 
 	function redeemCoupon() {
+		confirmDialog?.close();
 		if (!selectedCoupon) return;
 
 		const currentUses = usesFor(selectedCoupon.id);
@@ -64,12 +66,6 @@
 <svelte:head>
 	<title>Christmas Coupons for Mom</title>
 	<meta name="description" content="A collection of Christmas coupons made with love for Mom." />
-	<link rel="preconnect" href="https://fonts.googleapis.com" />
-	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
-	<link
-		href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap"
-		rel="stylesheet"
-	/>
 </svelte:head>
 
 <main>
@@ -132,27 +128,40 @@
 				{/each}
 			</div>
 
-			<article class="coupon-card" aria-live="polite">
-				<div class="ticket-cutout top" aria-hidden="true"></div>
-				<div class="ticket-cutout bottom" aria-hidden="true"></div>
-				<div class="card-heading">
-					<p class="card-kicker">A gift just for you</p>
-					<span class="remaining-uses" aria-label={`${usesFor(selectedCoupon.id)} uses remaining`}>
-						×{usesFor(selectedCoupon.id)}
-					</span>
-				</div>
-				<div class="ornament" aria-hidden="true">♥</div>
-				<h2>{selectedCoupon.title}</h2>
-				<p class="card-description">{selectedCoupon.description}</p>
-				<div class="card-footer">
-					<span>With love, always</span>
-					<span aria-hidden="true">✦</span>
-				</div>
+			<!-- Every card shares one grid cell, so the area is always as tall as the tallest
+			     card and the list does not move when the selection changes. -->
+			<div class="card-stack" aria-live="polite">
+				{#each visibleCoupons as coupon (coupon.id)}
+					<article class={['coupon-card', { concealed: coupon.id !== selectedCoupon.id }]}>
+						<div class="ticket-cutout top" aria-hidden="true"></div>
+						<div class="ticket-cutout bottom" aria-hidden="true"></div>
+						<div class="card-heading">
+							<p class="card-kicker">A gift just for you</p>
+							<span class="remaining-uses" aria-label={`${usesFor(coupon.id)} uses remaining`}>
+								×{usesFor(coupon.id)}
+							</span>
+						</div>
+						<div class="ornament" aria-hidden="true">♥</div>
+						<h2>{coupon.title}</h2>
+						<p class="card-description">{coupon.description}</p>
+						<div class="card-footer">
+							<span>With love, Emily</span>
+							<span aria-hidden="true">✦</span>
+						</div>
 
-				<button class="redeem-button" type="button" onclick={redeemCoupon}>
-					Redeem this coupon <span aria-hidden="true">→</span>
-				</button>
-			</article>
+						<button class="redeem-button" type="button" onclick={() => confirmDialog?.showModal()}>
+							Redeem this coupon <span aria-hidden="true">→</span>
+						</button>
+					</article>
+				{/each}
+			</div>
+		</section>
+	{:else if data.coupons.length > 0}
+		<section class="empty-state" aria-labelledby="empty-title">
+			<span aria-hidden="true">♥</span>
+			<h2 id="empty-title">Every coupon has been redeemed</h2>
+			<p>Hope you enjoyed every one, Mom. Merry Christmas!</p>
+			<p class="signature">With love, Emily</p>
 		</section>
 	{:else}
 		<section class="empty-state" aria-labelledby="empty-title">
@@ -161,6 +170,26 @@
 			<p>Add a Markdown file to <code>src/lib/coupons</code> to create the first coupon.</p>
 		</section>
 	{/if}
+
+	<dialog class="confirm" bind:this={confirmDialog} aria-labelledby="confirm-title">
+		{#if selectedCoupon}
+			<h2 id="confirm-title">Redeem “{selectedCoupon.title}”?</h2>
+			<p>
+				Show this to Emily!
+				{#if usesFor(selectedCoupon.id) === 1}
+					This is the last one.
+				{:else}
+					You’ll have {usesFor(selectedCoupon.id) - 1} left.
+				{/if}
+			</p>
+			<div class="confirm-actions">
+				<button class="confirm-cancel" type="button" onclick={() => confirmDialog?.close()}>
+					Not yet
+				</button>
+				<button class="confirm-redeem" type="button" onclick={redeemCoupon}>Yes, redeem it</button>
+			</div>
+		{/if}
+	</dialog>
 </main>
 
 <style>
@@ -173,7 +202,7 @@
 		margin: 0;
 		background: #f5f0e7;
 		color: #25352b;
-		font-family: 'DM Sans', sans-serif;
+		font-family: 'DM Sans Variable', sans-serif;
 	}
 
 	main {
@@ -380,7 +409,7 @@
 
 	h1,
 	h2 {
-		font-family: 'Playfair Display', Georgia, serif;
+		font-family: 'Playfair Display Variable', Georgia, serif;
 	}
 
 	h1 {
@@ -476,14 +505,19 @@
 		font-size: 1.25rem;
 	}
 
-	.coupon-card {
-		position: relative;
-		display: flex;
+	.card-stack {
+		display: grid;
 		width: 100%;
 		max-width: 29rem;
+		justify-self: end;
+	}
+
+	.coupon-card {
+		position: relative;
+		grid-area: 1 / 1;
+		display: flex;
 		min-height: 21rem;
 		flex-direction: column;
-		justify-self: end;
 		justify-content: center;
 		padding: clamp(1.5rem, 3vw, 2.5rem);
 		border: 1px solid #d9b7a8;
@@ -496,6 +530,10 @@
 		transition:
 			transform 300ms ease,
 			filter 300ms ease;
+	}
+
+	.coupon-card.concealed {
+		visibility: hidden;
 	}
 
 	.coupon-card::before {
@@ -583,7 +621,7 @@
 		margin-top: 2rem;
 		padding-top: 1rem;
 		border-top: 1px solid rgb(255 250 242 / 0.35);
-		font-family: 'Playfair Display', Georgia, serif;
+		font-family: 'Playfair Display Variable', Georgia, serif;
 		font-size: 0.95rem;
 		font-style: italic;
 	}
@@ -634,6 +672,70 @@
 		line-height: 1.6;
 	}
 
+	.empty-state .signature {
+		margin-top: 1rem;
+		color: #b8483e;
+		font-family: 'Playfair Display Variable', Georgia, serif;
+		font-style: italic;
+	}
+
+	.confirm {
+		width: min(26rem, calc(100vw - 2.5rem));
+		margin: auto;
+		padding: 2rem;
+		border: 1px solid #d9b7a8;
+		border-radius: 1.3rem;
+		background: #fffaf2;
+		box-shadow: 0 1.5rem 4rem rgb(93 39 31 / 0.25);
+		color: #25352b;
+		text-align: center;
+	}
+
+	.confirm::backdrop {
+		background: rgb(37 53 43 / 0.5);
+	}
+
+	.confirm h2 {
+		margin: 0;
+		font-size: 1.75rem;
+		font-weight: 600;
+		letter-spacing: -0.03em;
+		line-height: 1.15;
+	}
+
+	.confirm p {
+		margin: 0.9rem 0 0;
+		color: #617066;
+		line-height: 1.6;
+	}
+
+	.confirm-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.75rem;
+		margin-top: 1.5rem;
+	}
+
+	.confirm-actions button {
+		padding: 0.8rem 1.1rem;
+		border: 1px solid #b8483e;
+		border-radius: 999px;
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+	}
+
+	.confirm-cancel {
+		background: transparent;
+		color: #a33e36;
+	}
+
+	.confirm-redeem {
+		background: #b8483e;
+		color: #fffaf2;
+	}
+
 	code {
 		font-size: 0.85em;
 	}
@@ -653,9 +755,12 @@
 			order: 2;
 		}
 
+		.card-stack {
+			justify-self: center;
+		}
+
 		.coupon-card {
 			min-height: 20rem;
-			justify-self: center;
 		}
 	}
 
